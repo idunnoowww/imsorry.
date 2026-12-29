@@ -1,0 +1,1155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>index.html</title>
+
+  <!-- Google Fonts: Cormorant Garamond, DM Sans, Caveat -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;500;600&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&display=swap"
+    rel="stylesheet"
+  />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            midnight: '#202A38',
+            storm: '#46515D',
+            mist: '#A8B0B8',
+            dusty: '#718397',
+            ivory: '#E8E1D7',
+            charcoal: '#171C24',
+          },
+          fontFamily: {
+            serif: ['"Cormorant Garamond"', 'Georgia', 'serif'],
+            sans: ['"DM Sans"', 'sans-serif'],
+            hand: ['"Caveat"', 'cursive'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    :root {
+      --midnight: #202A38;
+      --storm: #46515D;
+      --mist: #A8B0B8;
+      --dusty: #718397;
+      --ivory: #E8E1D7;
+      --charcoal: #171C24;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      background-color: var(--midnight);
+      color: var(--ivory);
+      font-family: 'DM Sans', sans-serif;
+      line-height: 1.8;
+      overflow-x: hidden;
+      transition: background-color 1s ease;
+    }
+
+    /* Background Theme States */
+    body.theme-page-0,
+    body.theme-page-1 {
+      background-color: #202A38;
+    }
+
+    body.theme-page-2 {
+      background-color: #46515D;
+    }
+
+    body.theme-page-3 {
+      background-color: #718397;
+    }
+
+    /* Strict Lowercase Rule with Exception for Julius */
+    body,
+    h1,
+    h2,
+    h3,
+    p,
+    span,
+    button,
+    div,
+    a {
+      text-transform: lowercase;
+    }
+
+    .keep-case {
+      text-transform: none !important;
+    }
+
+    /* Background Canvas, Condensation & Film Grain (Always behind content) */
+    #rain-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+      transition: opacity 1.5s ease;
+    }
+
+    #window-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      background:
+        radial-gradient(circle at 22% 14%, rgba(232, 225, 215, 0.08) 0%, transparent 48%),
+        radial-gradient(circle at 80% 86%, rgba(23, 28, 36, 0.45) 0%, transparent 62%);
+      transition: opacity 1.2s ease;
+    }
+
+    #film-grain {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      opacity: 0.035;
+      background-image: radial-gradient(rgba(232, 225, 215, 0.9) 1px, transparent 0);
+      background-size: 3px 3px;
+    }
+
+    /* Window Raindrop Condensation Specks */
+    .raindrop-speck {
+      position: fixed;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, rgba(232, 225, 215, 0.24), rgba(168, 176, 184, 0.05));
+      box-shadow: inset 0 1px 1px rgba(232, 225, 215, 0.18);
+      z-index: 0;
+      pointer-events: none;
+      transition: opacity 1.2s ease;
+    }
+
+    /* Main Content Layer (Strictly visible & interactive) */
+    .main-wrapper {
+      position: relative;
+      z-index: 10;
+    }
+
+    /* Screen Panels (Always opacity: 1 when active) */
+    .page-panel {
+      display: none;
+      opacity: 1;
+      animation: panelArrive 0.55s ease-out forwards;
+    }
+
+    .page-panel.active {
+      display: block;
+    }
+
+    @keyframes panelArrive {
+      from {
+        opacity: 0.35;
+        transform: translateY(6px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* Puzzle Tiles & Drop Slots */
+    .puzzle-board {
+      background-color: rgba(23, 28, 36, 0.46);
+      border: 1px dashed rgba(232, 225, 215, 0.24);
+      backdrop-filter: blur(6px);
+    }
+
+    .word-tile {
+      background-color: rgba(232, 225, 215, 0.1);
+      border: 1px solid rgba(232, 225, 215, 0.26);
+      color: #E8E1D7;
+      transition: all 0.22s ease;
+      user-select: none;
+    }
+
+    .word-tile:hover {
+      background-color: rgba(232, 225, 215, 0.18);
+      border-color: rgba(232, 225, 215, 0.46);
+      transform: translateY(-1px);
+    }
+
+    .word-tile.placed {
+      background-color: rgba(113, 131, 151, 0.28);
+      border-color: rgba(232, 225, 215, 0.42);
+    }
+
+    .word-tile.solved {
+      background-color: rgba(232, 225, 215, 0.2);
+      border-color: rgba(232, 225, 215, 0.65);
+    }
+
+    @keyframes gentleShake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-4px); }
+      75% { transform: translateX(4px); }
+    }
+
+    .shake-hint {
+      animation: gentleShake 0.32s ease;
+    }
+
+    /* Page 2 Tactile Lined Paper Letter */
+    .paper-card {
+      background-color: rgba(32, 42, 56, 0.62);
+      background-image: repeating-linear-gradient(
+        to bottom,
+        transparent 0px,
+        transparent 31px,
+        rgba(232, 225, 215, 0.05) 32px
+      );
+      border: 1px solid rgba(232, 225, 215, 0.18);
+      box-shadow: 0 22px 48px -15px rgba(23, 28, 36, 0.58);
+      backdrop-filter: blur(6px);
+    }
+
+    /* Soft Muted Buttons */
+    .btn-primary {
+      background-color: rgba(232, 225, 215, 0.13);
+      border: 1px solid rgba(232, 225, 215, 0.3);
+      color: #E8E1D7;
+      transition: background-color 0.25s ease, border-color 0.25s ease, transform 0.2s ease;
+    }
+
+    .btn-primary:hover {
+      background-color: rgba(232, 225, 215, 0.22);
+      border-color: rgba(232, 225, 215, 0.48);
+      transform: translateY(-1px);
+    }
+
+    .btn-secondary {
+      background-color: rgba(23, 28, 36, 0.26);
+      border: 1px solid rgba(232, 225, 215, 0.18);
+      color: #E8E1D7;
+      transition: background-color 0.25s ease, border-color 0.25s ease;
+    }
+
+    .btn-secondary:hover {
+      background-color: rgba(23, 28, 36, 0.4);
+      border-color: rgba(232, 225, 215, 0.32);
+    }
+
+    /* Page 3 Interactive CSS Flap Envelope */
+    .envelope-container {
+      max-width: 440px;
+      margin: 0 auto;
+    }
+
+    .css-envelope {
+      position: relative;
+      width: 100%;
+      height: 215px;
+      background-color: #202A38;
+      border: 1px solid rgba(232, 225, 215, 0.28);
+      border-radius: 16px;
+      cursor: pointer;
+      overflow: hidden;
+      box-shadow: 0 18px 40px -12px rgba(23, 28, 36, 0.62);
+      transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    .css-envelope:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 22px 46px -12px rgba(23, 28, 36, 0.74);
+    }
+
+    .env-flap {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 120px;
+      background: linear-gradient(180deg, #2d3b4e 0%, #232e3d 100%);
+      clip-path: polygon(0 0, 100% 0, 50% 100%);
+      transform-origin: top center;
+      transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+      z-index: 4;
+    }
+
+    .css-envelope.is-open .env-flap {
+      transform: rotateX(180deg);
+      z-index: 1;
+    }
+
+    .env-left {
+      position: absolute;
+      inset: 0;
+      background-color: rgba(232, 225, 215, 0.04);
+      clip-path: polygon(0 0, 52% 54%, 0 100%);
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    .env-right {
+      position: absolute;
+      inset: 0;
+      background-color: rgba(232, 225, 215, 0.03);
+      clip-path: polygon(100% 0, 48% 54%, 100% 100%);
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    .env-bottom {
+      position: absolute;
+      inset: 0;
+      background-color: #1b2430;
+      clip-path: polygon(0 100%, 50% 48%, 100% 100%);
+      z-index: 3;
+      pointer-events: none;
+    }
+
+    .env-seal {
+      position: absolute;
+      top: 98px;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 44px;
+      height: 44px;
+      border-radius: 9999px;
+      background-color: #46515D;
+      border: 1px solid rgba(232, 225, 215, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 5;
+      transition: opacity 0.35s ease, transform 0.35s ease;
+    }
+
+    .css-envelope.is-open .env-seal {
+      opacity: 0;
+      transform: translate(-50%, -50%) scale(0.7);
+    }
+
+    /* Final Keepsake Card Revealed From Envelope */
+    .final-note-card {
+      display: none;
+      animation: noteSlideUp 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .final-note-card.is-visible {
+      display: block;
+    }
+
+    @keyframes noteSlideUp {
+      from {
+        opacity: 0.25;
+        transform: translateY(14px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+  </style>
+</head>
+<body class="theme-page-0">
+  <!-- Background Rain Canvas, Condensation & Subtle Film Grain -->
+  <canvas id="rain-canvas"></canvas>
+  <div id="window-overlay" aria-hidden="true"></div>
+  <div id="droplets-layer" aria-hidden="true"></div>
+  <div id="film-grain" aria-hidden="true"></div>
+
+  <!-- Main Foreground Wrapper -->
+  <div class="main-wrapper min-h-screen flex flex-col">
+    <!-- Top Sticky Header & Progress Bar -->
+    <header class="sticky top-0 z-20 backdrop-blur-md bg-charcoal/40 border-b border-ivory/10">
+      <div class="max-w-[680px] mx-auto px-5 py-3.5 flex items-center justify-between gap-3">
+        <div>
+          <p class="font-serif text-lg sm:text-xl text-ivory leading-tight">
+            when the rain settles
+          </p>
+          <p class="text-[11px] tracking-[0.16em] text-mist">
+            a personal apology website · for <span class="keep-case text-ivory">Julius</span>
+          </p>
+        </div>
+
+        <div class="flex items-center gap-3">
+          <span id="page-indicator" class="text-xs tracking-[0.2em] text-ivory/90 font-medium">
+            00 / opening
+          </span>
+
+          <button
+            id="sound-toggle"
+            type="button"
+            class="btn-secondary rounded-full px-3.5 py-1.5 text-xs tracking-[0.1em] flex items-center gap-2 cursor-pointer"
+          >
+            <span id="sound-dot" class="w-2 h-2 rounded-full bg-mist/60"></span>
+            <span id="sound-text">sound: off</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Top Progress Bar -->
+      <div class="w-full h-[2px] bg-ivory/10">
+        <div
+          id="top-progress"
+          class="h-full bg-ivory/75 transition-all duration-500 ease-out"
+          style="width: 12%"
+        ></div>
+      </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 w-full max-w-[680px] mx-auto px-5 sm:px-8 py-10 sm:py-14 flex flex-col justify-center">
+      <!-- ===============================================================
+           SCREEN 00 — RAINY OPENING PUZZLE
+           =============================================================== -->
+      <section id="page-0" class="page-panel active" aria-labelledby="heading-0">
+        <div class="text-center mb-8">
+          <p class="text-xs tracking-[0.22em] text-mist mb-2">
+            00 / opening · before you read
+          </p>
+          <h1
+            id="heading-0"
+            class="font-serif text-4xl sm:text-5xl font-normal text-ivory leading-[1.2] mb-2"
+          >
+            when the rain settles
+          </h1>
+          <p class="text-xs tracking-[0.18em] text-mist mb-5">
+            a personal apology website · for <span class="keep-case text-ivory">Julius</span>
+          </p>
+          <p class="font-hand text-2xl sm:text-[26px] text-ivory/90">
+            piece the words together to open the letter...
+          </p>
+        </div>
+
+        <!-- Assembled Sentence Box -->
+        <div
+          id="puzzle-dropzone"
+          class="puzzle-board rounded-2xl p-5 sm:p-6 min-h-[124px] flex flex-wrap items-center justify-center gap-2.5 mb-4 transition-all"
+        >
+          <span id="puzzle-placeholder" class="text-xs tracking-[0.14em] text-mist/75">
+            tap the rain-soaked phrases below in order
+          </span>
+        </div>
+
+        <!-- Status / Feedback Line -->
+        <div class="text-center min-h-[28px] mb-5">
+          <p id="puzzle-feedback" class="text-xs tracking-[0.14em] text-mist">
+            0 / 6 pieces placed
+          </p>
+        </div>
+
+        <!-- Shuffled Word Tiles Bank -->
+        <div
+          id="puzzle-bank"
+          class="flex flex-wrap items-center justify-center gap-2.5 sm:gap-3 mb-8"
+        ></div>
+
+        <!-- Solved Call-To-Action (Revealed once puzzle is complete) -->
+        <div
+          id="puzzle-complete-box"
+          class="hidden text-center rounded-2xl bg-charcoal/45 border border-ivory/20 p-6 mb-6"
+        >
+          <p class="font-hand text-2xl sm:text-[27px] text-ivory mb-4">
+            "i'm sorry i pushed you away when you were only trying to be there."
+          </p>
+          <button
+            type="button"
+            onclick="switchPage(1)"
+            class="btn-primary rounded-full px-7 py-3.5 text-sm tracking-[0.14em] cursor-pointer"
+          >
+            open the letter →
+          </button>
+        </div>
+
+        <!-- Subtle Puzzle Controls -->
+        <div class="flex items-center justify-between pt-4 border-t border-ivory/10 text-xs tracking-[0.14em] text-mist">
+          <button
+            type="button"
+            onclick="resetPuzzle()"
+            class="hover:text-ivory py-2 px-2 cursor-pointer transition-colors"
+          >
+            reset pieces
+          </button>
+
+          <button
+            type="button"
+            onclick="switchPage(1)"
+            class="hover:text-ivory py-2 px-2 underline underline-offset-4 cursor-pointer transition-colors"
+          >
+            skip puzzle →
+          </button>
+        </div>
+      </section>
+
+      <!-- ===============================================================
+           PAGE 01 — THE SILENCE
+           =============================================================== -->
+      <section id="page-1" class="page-panel" aria-labelledby="heading-1">
+        <div class="mb-6">
+          <p class="text-xs tracking-[0.2em] text-mist mb-2">
+            01 / 03 · introduction · acknowledgement
+          </p>
+          <h2
+            id="heading-1"
+            class="font-serif text-3xl sm:text-5xl font-normal text-ivory leading-[1.2]"
+          >
+            i know i've been quiet.
+          </h2>
+        </div>
+
+        <div class="space-y-5 text-[15px] sm:text-base text-ivory/95 font-light leading-[1.85]">
+          <p class="font-hand text-2xl sm:text-[26px] text-ivory">
+            dear my sweetest boy,
+          </p>
+
+          <p>
+            i don't really know where to begin, but i know there's something i owe you: an apology.
+          </p>
+
+          <p>
+            i'm sorry for ignoring you throughout the day, for avoiding you, and for not responding when you were trying to reach me. i know you were there, trying to talk to me and understand what was going on, but i chose to shut myself away instead.
+          </p>
+
+          <p>
+            i know how confusing that must have been for you. especially when you didn't even know what was happening or whether you'd done something wrong.
+          </p>
+
+          <p>
+            you didn't deserve to be left wondering. and i'm sorry that i made you feel that way.
+          </p>
+        </div>
+
+        <!-- Handwritten Ending Note -->
+        <div class="mt-9 pt-6 border-t border-ivory/15">
+          <p class="font-hand text-2xl sm:text-[27px] text-mist leading-relaxed">
+            "there's more i wish i could explain. so please, let me try."
+          </p>
+        </div>
+
+        <!-- Page 1 Navigation -->
+        <div class="mt-9 flex items-center justify-between gap-4">
+          <button
+            type="button"
+            onclick="switchPage(0)"
+            class="btn-secondary rounded-full px-5 py-3 text-xs sm:text-sm tracking-[0.12em] cursor-pointer"
+          >
+            ← puzzle
+          </button>
+
+          <button
+            type="button"
+            onclick="switchPage(2)"
+            class="btn-primary rounded-full px-6 py-3.5 text-sm tracking-[0.12em] cursor-pointer"
+          >
+            continue reading →
+          </button>
+        </div>
+      </section>
+
+      <!-- ===============================================================
+           PAGE 02 — THINGS I COULDN'T EXPLAIN
+           =============================================================== -->
+      <section id="page-2" class="page-panel" aria-labelledby="heading-2">
+        <div class="mb-6">
+          <p class="text-xs tracking-[0.2em] text-ivory/85 mb-2">
+            02 / 03 · vulnerability · explanation
+          </p>
+          <h2
+            id="heading-2"
+            class="font-serif text-3xl sm:text-5xl font-normal text-ivory leading-[1.2]"
+          >
+            i needed help, but didn't know how to accept it.
+          </h2>
+        </div>
+
+        <!-- Tactile Lined Paper Card -->
+        <div class="paper-card rounded-2xl p-6 sm:p-10">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-6 pb-3 border-b border-ivory/10">
+            <span class="font-hand text-xl text-mist">
+              notes from a quiet mind
+            </span>
+            <span class="font-hand text-lg text-mist/80">
+              written slowly, honestly
+            </span>
+          </div>
+
+          <div class="space-y-5 text-[15px] sm:text-base text-ivory/95 font-light leading-[1.85]">
+            <p>
+              i know i'm not always easy to understand.
+            </p>
+
+            <p>
+              sometimes, even when i know i need help, i find myself rejecting it. even when someone genuinely wants to be there for me, i somehow end up pushing them away. and that's exactly what happened today.
+            </p>
+
+            <p>
+              i know i have this habit of withdrawing whenever things become too overwhelming. i struggle to explain what's happening inside my head, and sometimes i don't even know how to make sense of my own feelings.
+            </p>
+
+            <p class="font-hand text-xl sm:text-2xl text-mist pl-4 border-l-2 border-mist/30 py-0.5">
+              it was never because of you — i just got lost inside my own head.
+            </p>
+
+            <p>
+              i'm aware that this isn't a healthy way of dealing with things. but knowing that doesn't automatically make it easier to change.
+            </p>
+
+            <p>
+              i don't want you to think that your efforts mean nothing to me. they do. i notice them, even when i don't know how to respond properly.
+            </p>
+
+            <p>
+              and please, don't feel like you have to figure everything out for me. i don't expect you to fix every difficult thing i'm going through. i just wish i could learn how to let someone care for me without feeling the need to disappear.
+            </p>
+
+            <p>
+              i'm sorry for making you stand on the other side of a door i kept closing myself.
+            </p>
+          </div>
+
+          <!-- Handwritten Ending Note -->
+          <div class="mt-9 pt-6 border-t border-ivory/15">
+            <p class="font-hand text-2xl sm:text-[27px] text-ivory/95 leading-relaxed">
+              "i'm still learning how to let people in. and i hope you know i'm trying."
+            </p>
+          </div>
+        </div>
+
+        <!-- Page 2 Navigation -->
+        <div class="mt-9 flex items-center justify-between gap-4">
+          <button
+            type="button"
+            onclick="switchPage(1)"
+            class="btn-secondary rounded-full px-5 py-3 text-xs sm:text-sm tracking-[0.12em] cursor-pointer"
+          >
+            ← previous
+          </button>
+
+          <button
+            type="button"
+            onclick="switchPage(3)"
+            class="btn-primary rounded-full px-6 py-3.5 text-sm tracking-[0.12em] cursor-pointer"
+          >
+            one last thing →
+          </button>
+        </div>
+      </section>
+
+      <!-- ===============================================================
+           PAGE 03 — AFTER THE RAIN
+           =============================================================== -->
+      <section id="page-3" class="page-panel" aria-labelledby="heading-3">
+        <div class="mb-6">
+          <p class="text-xs tracking-[0.2em] text-ivory/90 mb-2">
+            03 / 03 · apology · appreciation · love
+          </p>
+          <h2
+            id="heading-3"
+            class="font-serif text-3xl sm:text-5xl font-normal text-ivory leading-[1.2]"
+          >
+            i don't want my silence to speak for me.
+          </h2>
+        </div>
+
+        <!-- Final Letter Content -->
+        <div class="space-y-5 text-[15px] sm:text-base text-ivory font-light leading-[1.85]">
+          <p class="font-hand text-2xl sm:text-[26px] text-ivory">
+            my sweetest boy,
+          </p>
+
+          <p>
+            i'm genuinely sorry for today, and for the times i've made you feel like you couldn't reach me.
+          </p>
+
+          <p>
+            i don't want to keep repeating the same patterns and expecting you to understand them every single time. i know communication is something i need to work on, especially when things get difficult.
+          </p>
+
+          <p>
+            i want to learn how to tell you when i need time instead of disappearing. i want to learn how to accept your care without feeling like i have to push it away. and most importantly, i want my actions to reflect the love i have for you.
+          </p>
+
+          <p>
+            thank you for caring about me, for trying to understand me, and for wanting to be there even when i make it difficult.
+          </p>
+
+          <p>
+            you don't have to find the right words every time, and you don't have to carry everything for me either. i appreciate you, not because you can make all my problems disappear, but because you're you.
+          </p>
+
+          <p>
+            i love you, <span class="keep-case font-medium text-ivory">Julius</span>. i'm sorry, and i hope i can show you better than i did today.
+          </p>
+
+          <div class="pt-2">
+            <p>with all my love,</p>
+            <p class="font-hand text-2xl sm:text-[28px] text-ivory mt-1">yours.</p>
+          </div>
+        </div>
+
+        <!-- Interactive Envelope Containing Final Screen -->
+        <div class="mt-12 pt-8 border-t border-ivory/20">
+          <div class="envelope-container text-center">
+            <div
+              id="envelope-trigger"
+              role="button"
+              tabindex="0"
+              aria-expanded="false"
+              onclick="openEnvelope()"
+              onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openEnvelope();}"
+              class="css-envelope"
+            >
+              <div class="env-flap"></div>
+              <div class="env-left"></div>
+              <div class="env-right"></div>
+              <div class="env-bottom"></div>
+
+              <div class="env-seal">
+                <span class="font-serif text-ivory text-lg">♡</span>
+              </div>
+
+              <div class="absolute bottom-4 inset-x-0 z-10 pointer-events-none">
+                <span id="envelope-label" class="text-xs tracking-[0.18em] text-ivory/90">
+                  tap to open envelope ♡
+                </span>
+              </div>
+            </div>
+
+            <!-- Final Keepsake Card Revealed When Envelope Opens -->
+            <div
+              id="final-keepsake"
+              class="final-note-card mt-6 rounded-2xl bg-midnight/85 border border-ivory/25 p-7 sm:p-10 text-center shadow-2xl"
+            >
+              <h3 class="font-serif text-3xl sm:text-4xl font-normal text-ivory leading-snug mb-3">
+                after the rain,<br />
+                there's still us.
+              </h3>
+
+              <p class="text-sm sm:text-base text-ivory/90 font-light mb-6">
+                a little reminder that you're loved, my sweetest boy.
+              </p>
+
+              <p class="font-serif italic text-2xl sm:text-3xl text-ivory mb-1">
+                i love you.
+              </p>
+              <p class="font-hand text-2xl sm:text-[28px] text-mist">
+                — yours, always ♡
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Page 3 Navigation -->
+        <div class="mt-10 flex items-center justify-between gap-4">
+          <button
+            type="button"
+            onclick="switchPage(2)"
+            class="btn-secondary rounded-full px-5 py-3 text-xs sm:text-sm tracking-[0.12em] cursor-pointer"
+          >
+            ← previous
+          </button>
+
+          <button
+            type="button"
+            onclick="resetPuzzle(); switchPage(0);"
+            class="text-xs sm:text-sm tracking-[0.14em] text-ivory/80 hover:text-ivory underline underline-offset-4 py-2 px-3 cursor-pointer"
+          >
+            replay from rain ↺
+          </button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    /* =========================================================================
+       1. OPENING WORD-TILE PUZZLE LOGIC
+       ========================================================================= */
+    const TARGET_PHRASES = [
+      "i'm sorry",
+      "i pushed you away",
+      "when you were",
+      "only trying",
+      "to be",
+      "there."
+    ];
+
+    let placedIndices = [];
+    let shuffledOrder = [];
+    let isPuzzleSolved = false;
+
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      // Guarantee it doesn't start already solved
+      if (copy.every((val, idx) => val === idx)) {
+        [copy[0], copy[1]] = [copy[1], copy[0]];
+      }
+      return copy;
+    }
+
+    function initPuzzle() {
+      shuffledOrder = shuffleArray([0, 1, 2, 3, 4, 5]);
+      placedIndices = [];
+      isPuzzleSolved = false;
+      const completeBox = document.getElementById('puzzle-complete-box');
+      if (completeBox) completeBox.classList.add('hidden');
+      renderPuzzle();
+    }
+
+    function resetPuzzle() {
+      initPuzzle();
+    }
+
+    function handleBankTileClick(phraseIdx) {
+      if (isPuzzleSolved || placedIndices.includes(phraseIdx)) return;
+      placedIndices.push(phraseIdx);
+      playSoftTapNote(261.63 + placedIndices.length * 32);
+      renderPuzzle();
+      checkPuzzleState();
+    }
+
+    function handlePlacedTileClick(phraseIdx) {
+      if (isPuzzleSolved) return;
+      placedIndices = placedIndices.filter((idx) => idx !== phraseIdx);
+      playSoftTapNote(220);
+      renderPuzzle();
+      checkPuzzleState();
+    }
+
+    function checkPuzzleState() {
+      const feedback = document.getElementById('puzzle-feedback');
+      const dropzone = document.getElementById('puzzle-dropzone');
+      const completeBox = document.getElementById('puzzle-complete-box');
+
+      if (placedIndices.length < TARGET_PHRASES.length) {
+        if (feedback) {
+          feedback.textContent = `${placedIndices.length} / ${TARGET_PHRASES.length} pieces placed`;
+          feedback.className = 'text-xs tracking-[0.14em] text-mist';
+        }
+        return;
+      }
+
+      const correct = placedIndices.every((val, idx) => val === idx);
+      if (correct) {
+        isPuzzleSolved = true;
+        if (feedback) {
+          feedback.textContent = 'complete · the letter is ready for you ♡';
+          feedback.className = 'text-xs tracking-[0.16em] text-ivory';
+        }
+        if (completeBox) {
+          completeBox.classList.remove('hidden');
+        }
+        renderPuzzle();
+        if (ambientAudio.isPlaying) {
+          ambientAudio.playNote(261.63, 0.05, 3.2);
+          ambientAudio.playNote(329.63, 0.18, 3.4);
+          ambientAudio.playNote(392.00, 0.32, 3.6);
+        }
+      } else {
+        if (feedback) {
+          feedback.textContent = 'almost — tap any placed phrase above to rearrange it';
+          feedback.className = 'text-xs tracking-[0.14em] text-ivory/90';
+        }
+        if (dropzone) {
+          dropzone.classList.remove('shake-hint');
+          void dropzone.offsetWidth;
+          dropzone.classList.add('shake-hint');
+        }
+      }
+    }
+
+    function renderPuzzle() {
+      const dropzone = document.getElementById('puzzle-dropzone');
+      const bank = document.getElementById('puzzle-bank');
+      if (!dropzone || !bank) return;
+
+      dropzone.innerHTML = '';
+      if (placedIndices.length === 0) {
+        const placeholder = document.createElement('span');
+        placeholder.className = 'text-xs tracking-[0.14em] text-mist/75';
+        placeholder.textContent = 'tap the rain-soaked phrases below in order';
+        dropzone.appendChild(placeholder);
+      } else {
+        placedIndices.forEach((phraseIdx) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `word-tile placed ${isPuzzleSolved ? 'solved' : ''} rounded-xl px-4 py-2.5 text-sm sm:text-base cursor-pointer`;
+          btn.textContent = TARGET_PHRASES[phraseIdx];
+          btn.title = isPuzzleSolved ? '' : 'tap to remove';
+          btn.onclick = () => handlePlacedTileClick(phraseIdx);
+          dropzone.appendChild(btn);
+        });
+      }
+
+      bank.innerHTML = '';
+      shuffledOrder.forEach((phraseIdx) => {
+        if (placedIndices.includes(phraseIdx)) return;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'word-tile rounded-xl px-4 py-2.5 text-sm sm:text-base cursor-pointer';
+        btn.textContent = TARGET_PHRASES[phraseIdx];
+        btn.onclick = () => handleBankTileClick(phraseIdx);
+        bank.appendChild(btn);
+      });
+    }
+
+    function playSoftTapNote(freq) {
+      if (ambientAudio.isPlaying && ambientAudio.ctx) {
+        ambientAudio.playNote(freq, 0, 1.2);
+      }
+    }
+
+    /* =========================================================================
+       2. PAGE NAVIGATION & RAIN SETTLING BEHAVIOR
+       ========================================================================= */
+    let rainSpeedMultiplier = 1.0;
+
+    function switchPage(pageNumber) {
+      const screens = [0, 1, 2, 3];
+      screens.forEach((num) => {
+        const panel = document.getElementById('page-' + num);
+        if (panel) {
+          if (num === pageNumber) {
+            panel.classList.add('active');
+          } else {
+            panel.classList.remove('active');
+          }
+        }
+      });
+
+      document.body.className = 'theme-page-' + pageNumber;
+
+      const indicator = document.getElementById('page-indicator');
+      const progress = document.getElementById('top-progress');
+
+      if (pageNumber === 0) {
+        if (indicator) indicator.textContent = '00 / opening';
+        if (progress) progress.style.width = '12%';
+      } else {
+        if (indicator) indicator.textContent = '0' + pageNumber + ' / 03';
+        if (progress) progress.style.width = (pageNumber * 33.333) + '%';
+      }
+
+      // Rain settles gradually from heavy midnight rain to gentle drizzle on Page 3
+      const rainCanvas = document.getElementById('rain-canvas');
+      const dropletsLayer = document.getElementById('droplets-layer');
+      if (pageNumber === 3) {
+        rainSpeedMultiplier = 0.35;
+        if (rainCanvas) rainCanvas.style.opacity = '0.18';
+        if (dropletsLayer) dropletsLayer.style.opacity = '0.15';
+      } else if (pageNumber === 2) {
+        rainSpeedMultiplier = 0.75;
+        if (rainCanvas) rainCanvas.style.opacity = '0.6';
+        if (dropletsLayer) dropletsLayer.style.opacity = '0.45';
+      } else {
+        rainSpeedMultiplier = 1.0;
+        if (rainCanvas) rainCanvas.style.opacity = '1';
+        if (dropletsLayer) dropletsLayer.style.opacity = '0.75';
+      }
+
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    /* =========================================================================
+       3. INTERACTIVE ENVELOPE REVEAL (PAGE 03)
+       ========================================================================= */
+    function openEnvelope() {
+      const envelope = document.getElementById('envelope-trigger');
+      const keepsake = document.getElementById('final-keepsake');
+      const label = document.getElementById('envelope-label');
+
+      if (!envelope || !keepsake) return;
+
+      envelope.classList.add('is-open');
+      envelope.setAttribute('aria-expanded', 'true');
+      if (label) label.textContent = 'opened with love ♡';
+
+      keepsake.classList.add('is-visible');
+
+      if (ambientAudio.isPlaying) {
+        ambientAudio.playNote(207.65, 0.05, 4.0);
+        ambientAudio.playNote(311.13, 0.2, 4.0);
+        ambientAudio.playNote(415.30, 0.35, 4.2);
+      }
+
+      setTimeout(() => {
+        keepsake.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }, 200);
+    }
+
+    /* =========================================================================
+       4. FALLING RAIN CANVAS & WINDOW DROPLETS
+       ========================================================================= */
+    function initRainEffect() {
+      const canvas = document.getElementById('rain-canvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+
+      let w = (canvas.width = window.innerWidth);
+      let h = (canvas.height = window.innerHeight);
+
+      window.addEventListener('resize', () => {
+        w = canvas.width = window.innerWidth;
+        h = canvas.height = window.innerHeight;
+      });
+
+      const dropCount = w < 640 ? 70 : 120;
+      const raindrops = [];
+
+      for (let i = 0; i < dropCount; i++) {
+        raindrops.push({
+          x: Math.random() * w,
+          y: Math.random() * h,
+          len: 12 + Math.random() * 18,
+          speed: 4.5 + Math.random() * 6,
+          opacity: 0.09 + Math.random() * 0.17,
+        });
+      }
+
+      function drawRain() {
+        ctx.clearRect(0, 0, w, h);
+        ctx.lineCap = 'round';
+        ctx.lineWidth = 1;
+
+        for (let i = 0; i < raindrops.length; i++) {
+          const d = raindrops[i];
+          ctx.beginPath();
+          ctx.strokeStyle = `rgba(232, 225, 215, ${d.opacity})`;
+          ctx.moveTo(d.x, d.y);
+          ctx.lineTo(d.x - 1.5, d.y + d.len);
+          ctx.stroke();
+
+          d.x -= 0.6 * rainSpeedMultiplier;
+          d.y += d.speed * rainSpeedMultiplier;
+
+          if (d.y > h) {
+            d.y = -20;
+            d.x = Math.random() * (w + 40);
+          }
+        }
+
+        requestAnimationFrame(drawRain);
+      }
+
+      drawRain();
+
+      const dropletsLayer = document.getElementById('droplets-layer');
+      if (dropletsLayer) {
+        const speckCount = w < 640 ? 15 : 26;
+        for (let i = 0; i < speckCount; i++) {
+          const speck = document.createElement('span');
+          speck.className = 'raindrop-speck';
+          const size = 4 + Math.random() * 5;
+          speck.style.width = size + 'px';
+          speck.style.height = (size * 1.25) + 'px';
+          speck.style.left = (Math.random() * 96) + '%';
+          speck.style.top = (Math.random() * 94) + '%';
+          dropletsLayer.appendChild(speck);
+        }
+      }
+    }
+
+    /* =========================================================================
+       5. OPTIONAL AMBIENT PIANO (WEB AUDIO API)
+       ========================================================================= */
+    const ambientAudio = {
+      ctx: null,
+      isPlaying: false,
+      timer: null,
+      step: 0,
+      chords: [
+        [174.61, 261.63, 311.13, 415.30], // Fm7
+        [138.59, 207.65, 261.63, 349.23], // Dbmaj7
+        [207.65, 261.63, 311.13, 392.00], // Abmaj7
+        [155.56, 233.08, 311.13, 349.23], // Eb6
+      ],
+
+      playNote(freq, delay = 0, duration = 3.8) {
+        if (!this.ctx || !this.isPlaying) return;
+        const now = this.ctx.currentTime + delay;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now);
+
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.linearRampToValueAtTime(0.045, now + 0.15);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+
+        osc.start(now);
+        osc.stop(now + duration + 0.1);
+      },
+
+      loop() {
+        if (!this.isPlaying) return;
+        const chord = this.chords[this.step % this.chords.length];
+        chord.forEach((freq, idx) => {
+          this.playNote(freq, idx * 0.55, 4.0);
+        });
+        this.step++;
+        this.timer = setTimeout(() => this.loop(), 4000);
+      },
+
+      async toggle() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return false;
+          this.ctx = new AudioCtx();
+        }
+        if (this.ctx.state === 'suspended') {
+          await this.ctx.resume();
+        }
+
+        if (this.isPlaying) {
+          this.isPlaying = false;
+          clearTimeout(this.timer);
+          return false;
+        } else {
+          this.isPlaying = true;
+          this.loop();
+          return true;
+        }
+      },
+    };
+
+    const soundBtn = document.getElementById('sound-toggle');
+    if (soundBtn) {
+      soundBtn.addEventListener('click', async () => {
+        const active = await ambientAudio.toggle();
+        const text = document.getElementById('sound-text');
+        const dot = document.getElementById('sound-dot');
+        if (text) text.textContent = active ? 'sound: on' : 'sound: off';
+        if (dot) {
+          dot.className = active
+            ? 'w-2 h-2 rounded-full bg-ivory animate-pulse'
+            : 'w-2 h-2 rounded-full bg-mist/60';
+        }
+      });
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      initRainEffect();
+      initPuzzle();
+    });
+  </script>
+</body>
+</html>
